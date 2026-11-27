@@ -241,6 +241,10 @@ export interface XmlState {
     language?: string;
     importedSuccess?: boolean;
     secureUploadUrl: string | null;
+    /** URL for downloading the file's variable-level DDI. When launched from
+     * Dataverse this is the signed `retrieveDataFileDDI` URL, so it also works
+     * for draft and restricted files. */
+    ddiDownloadUrl?: string;
     /** Variables whose imported weight reference could not be mapped to the current dataset. */
     unmatchedImportedWeights?: UnmatchedWeightVariable[];
     /** Outcome of the last import, shown in the import panel so users know

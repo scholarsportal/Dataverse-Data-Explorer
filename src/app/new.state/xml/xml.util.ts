@@ -993,6 +993,20 @@ export function applyImportedMetadata(
   };
 }
 
+/**
+ * Builds the unsigned Dataverse URL for a data file's variable-level DDI.
+ * Only works without credentials for public files in published versions;
+ * prefer the signed `retrieveDataFileDDI` URL when one is available.
+ */
+export function buildDataFileDDIUrl(
+  siteURL: string,
+  fileID: number,
+  metadataID?: number,
+): string {
+  const metadataParam = metadataID ? `?fileMetadataId=${metadataID}` : '';
+  return `${siteURL}/api/access/datafile/${fileID}/metadata/ddi${metadataParam}`;
+}
+
 export function extractUrlAndToken(url: string) {
   if (!url) {
     return null;

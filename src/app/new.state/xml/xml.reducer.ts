@@ -3,6 +3,7 @@ import { createReducer, on } from '@ngrx/store';
 import { DataverseFetchActions, XmlManipulationActions } from './xml.actions';
 import {
   applyImportedMetadata,
+  buildDataFileDDIUrl,
   changeGroupsForSingleVariable,
   changeSingleVariable,
   changeWeightForSelectedVariables,
@@ -27,24 +28,26 @@ export const xmlReducer = createReducer(
   on(
     DataverseFetchActions.completeCrossTabFetch,
     (state, { ddiData, apiResponse, language }) => {
+      const ddiSignedUrl =
+        apiResponse.data.signedUrls.find(
+          (url) => url.name === 'retrieveDataFileDDI',
+        )?.signedUrl || '';
       let info: {
         siteURL?: string;
         apiKey: string | null;
         language?: string;
         fileID: number;
         secureUploadUrl: string | null;
+        ddiDownloadUrl?: string;
       } = {
         apiKey: null,
         fileID: apiResponse.data.queryParameters.fileId,
         language,
         secureUploadUrl: null,
+        ddiDownloadUrl: ddiSignedUrl || undefined,
       };
 
-      const extractedData = extractUrlAndToken(
-        apiResponse.data.signedUrls.find(
-          (url) => url.name === 'retrieveDataFileDDI',
-        )?.signedUrl || '',
-      );
+      const extractedData = extractUrlAndToken(ddiSignedUrl);
       if (extractedData) {
         info = {
           ...info,
@@ -90,7 +93,7 @@ export const xmlReducer = createReducer(
   })),
   on(
     DataverseFetchActions.fetchDDISuccess,
-    (state, { data, fileID, siteURL }) => {
+    (state, { data, fileID, siteURL, metadataID }) => {
       return {
         ...state,
         dataset: data,
@@ -98,6 +101,7 @@ export const xmlReducer = createReducer(
           siteURL,
           fileID,
           secureUploadUrl: null,
+          ddiDownloadUrl: buildDataFileDDIUrl(siteURL, fileID, metadataID),
         },
         header: {
           citation: data.codeBook.stdyDscr?.citation.biblCit,
