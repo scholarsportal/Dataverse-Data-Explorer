@@ -1,6 +1,7 @@
 import { initialState, xmlReducer } from './xml.reducer';
-import { XmlManipulationActions } from './xml.actions';
+import { DataverseFetchActions, XmlManipulationActions } from './xml.actions';
 import {
+  ApiResponse,
   ddiJSONStructure,
   ImportVariableFormTemplate,
   Variable,
@@ -142,5 +143,71 @@ describe('xmlReducer import (issue #197)', () => {
       }),
     );
     expect(state).toBe(initialState);
+  });
+});
+
+describe('xmlReducer DDI download URL', () => {
+  const ddiData = {
+    codeBook: { stdyDscr: { citation: { titlStmt: {} } }, dataDscr: { var: [] } },
+  } as unknown as ddiJSONStructure;
+
+  function apiResponse(signedUrls: ApiResponse['data']['signedUrls']): ApiResponse {
+    return {
+      status: 'OK',
+      data: {
+        queryParameters: { fileId: 42, fileMetadataId: 7, datasetPid: 'doi:x' },
+        signedUrls,
+      },
+    };
+  }
+
+  it('uses the signed retrieveDataFileDDI URL so drafts and restricted files download', () => {
+    const signedUrl =
+      'https://dv.test/api/v1/access/datafile/42/metadata/ddi?until=2026-12-01T00:00:00.000&user=u&method=GET&token=abc';
+    const state = xmlReducer(
+      initialState,
+      DataverseFetchActions.completeCrossTabFetch({
+        crossTabData: {},
+        ddiData,
+        apiResponse: apiResponse([
+          {
+            name: 'retrieveDataFile',
+            httpMethod: 'GET',
+            signedUrl: 'https://dv.test/api/v1/access/datafile/42?token=other',
+            timeOut: 72000,
+          },
+          { name: 'retrieveDataFileDDI', httpMethod: 'GET', signedUrl, timeOut: 72000 },
+        ]),
+      }),
+    );
+    expect(state.info?.ddiDownloadUrl).toBe(signedUrl);
+  });
+
+  it('leaves the URL unset when Dataverse sends no retrieveDataFileDDI URL', () => {
+    const state = xmlReducer(
+      initialState,
+      DataverseFetchActions.completeCrossTabFetch({
+        crossTabData: {},
+        ddiData,
+        apiResponse: apiResponse([]),
+      }),
+    );
+    expect(state.info?.ddiDownloadUrl).toBeUndefined();
+  });
+
+  it('builds the access API URL for the requested version when launched with siteURL and fileID', () => {
+    const state = xmlReducer(
+      initialState,
+      DataverseFetchActions.fetchDDISuccess({
+        crossTabData: {},
+        data: ddiData,
+        siteURL: 'https://dv.test',
+        fileID: 42,
+        metadataID: 7,
+      }),
+    );
+    expect(state.info?.ddiDownloadUrl).toBe(
+      'https://dv.test/api/access/datafile/42/metadata/ddi?fileMetadataId=7',
+    );
   });
 });

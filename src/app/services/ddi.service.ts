@@ -9,7 +9,10 @@ import {
   ParsedCrossTabData,
 } from '../new.state/xml/xml.interface';
 import { selectDatasetInfo } from '../new.state/xml/xml.selectors';
-import { withNormalizedGroups } from '../new.state/xml/xml.util';
+import {
+  buildDataFileDDIUrl,
+  withNormalizedGroups,
+} from '../new.state/xml/xml.util';
 
 @Injectable({
   providedIn: 'root',
@@ -70,17 +73,10 @@ export class DdiService {
     siteURL: string,
     metadataID: number | undefined,
   ): Observable<ddiJSONStructure> {
-    let metadataParam = '';
-    if (metadataID) {
-      metadataParam = '?fileMetadataId=' + metadataID;
-    }
     return this.http
-      .get(
-        `${siteURL}/api/access/datafile/${fileID}/metadata/ddi${metadataParam}`,
-        {
-          responseType: 'text',
-        },
-      )
+      .get(buildDataFileDDIUrl(siteURL, fileID, metadataID), {
+        responseType: 'text',
+      })
       .pipe(
         map((data) => {
           return this.XMLtoJSON(data);
