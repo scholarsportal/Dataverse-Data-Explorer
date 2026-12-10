@@ -4,7 +4,6 @@ import {
   effect,
   inject,
   OnInit,
-  signal,
 } from '@angular/core';
 import { BodyToggleComponent } from './body-toggle/body-toggle.component';
 import { NgClass, NgOptimizedImage } from '@angular/common';
@@ -129,7 +128,11 @@ export class HeaderComponent implements OnInit {
     return this.datasetInfo()?.fileID || '';
   });
 
-  downloadOptions = signal<MenuItem[]>([
+  // The signed retrieveDataFileDDI URL when launched from Dataverse, so the
+  // download also works for draft and restricted files.
+  ddiDownloadURL = computed(() => this.datasetInfo()?.ddiDownloadUrl || '');
+
+  downloadOptions = computed<MenuItem[]>(() => [
     {
       label: 'DOWNLOAD_ORIG',
       url: `${this.siteURL()}/api/access/datafile/${this.fileID()}?format=original`,
@@ -152,8 +155,7 @@ export class HeaderComponent implements OnInit {
     },
     {
       label: 'DOWNLOAD_META',
-      //url: `${this.siteURL()}/api/meta/datafile/${this.fileID()}`,
-      url: `${this.siteURL()}/api/access/datafile/${this.fileID()}/metadata/ddi`,
+      url: this.ddiDownloadURL(),
     },
     {
       label: 'DOWNLOAD_XML',

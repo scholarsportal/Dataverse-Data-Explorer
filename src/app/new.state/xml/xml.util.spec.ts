@@ -2,6 +2,7 @@
 
 import {
   applyImportedMetadata,
+  buildDataFileDDIUrl,
   changeWeightForSelectedVariables,
   createNewVariables,
   datasetVariableIDs,
@@ -1151,5 +1152,19 @@ describe('createNewVariables keeps existing metadata when the import is blank (i
       systemNote,
       'imported note',
     ]);
+  });
+});
+
+describe('buildDataFileDDIUrl', () => {
+  it('points at the access API DDI endpoint', () => {
+    expect(buildDataFileDDIUrl('https://dv.test', 42)).toBe(
+      'https://dv.test/api/access/datafile/42/metadata/ddi',
+    );
+  });
+
+  it('pins the file metadata version when one is given', () => {
+    expect(buildDataFileDDIUrl('https://dv.test', 42, 7)).toBe(
+      'https://dv.test/api/access/datafile/42/metadata/ddi?fileMetadataId=7',
+    );
   });
 });
