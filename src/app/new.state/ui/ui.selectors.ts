@@ -136,17 +136,37 @@ export const selectVariableSelectionContext = createSelector(
   (state) => state.bodyState.variables.variableSelectionContext,
 );
 
+export const selectCrossTabSelection = createSelector(
+  selectUIFeature,
+  (state) => state.bodyState.crossTab.selection || [],
+);
+
+// The selected variable IDs as one space-separated string. A string compares
+// by value, so moving a variable between rows and columns does not relabel
+// its observations; only adding or removing a variable does.
+export const selectCrossTabVariableIDs = createSelector(
+  selectCrossTabSelection,
+  (selection) =>
+    selection
+      .map((v) => v.variableID)
+      .filter(Boolean)
+      .join(' '),
+);
+
 // Recreate cross tab values by matching categories with raw cross tab values using data from selecDatasetAllVariableCategories.
 // At this point we also remove rows that are in the missing categories.
+// Only the variables in the cross-tab selection are matched.
 export const selectMatchCategories = createSelector(
   selectDatasetAllVariableCategories,
   selectDatasetVariableCrossTabValues,
   selectCrossTabCategoriesMissing,
-  (allCategories, crossTabValues, missingCategories) => {
+  selectCrossTabVariableIDs,
+  (allCategories, crossTabValues, missingCategories, variableIDs) => {
     return matchCategoriesWithLabels(
       allCategories,
       crossTabValues,
       missingCategories,
+      variableIDs ? variableIDs.split(' ') : [],
     );
   },
 );
@@ -160,11 +180,6 @@ export const selectWeightVariableData = createSelector(
     }
     return [];
   },
-);
-
-export const selectCrossTabSelection = createSelector(
-  selectUIFeature,
-  (state) => state.bodyState.crossTab.selection || [],
 );
 
 export const selectCrossTabulationData = createSelector(

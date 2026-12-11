@@ -1,4 +1,6 @@
 import {
+  selectCrossTabVariableIDs,
+  selectMatchCategories,
   selectOpenVariableChartTable,
   selectOpenVariableHasCategories,
   selectOpenVariableLabel,
@@ -174,5 +176,44 @@ describe('selectOpenVariableSummaryStatistics', () => {
 
   it('returns blank statistics for an unknown variable', () => {
     expect(stats({}).totalValidCount).toBe('');
+  });
+});
+
+describe('selectCrossTabVariableIDs', () => {
+  it('lists the selected variables, skipping empty slots', () => {
+    expect(
+      selectCrossTabVariableIDs.projector([
+        { variableID: 'v1', orientation: 'rows' },
+        { variableID: '', orientation: '' },
+        { variableID: 'v2', orientation: 'cols' },
+      ]),
+    ).toBe('v1 v2');
+  });
+
+  it('is unchanged when a variable moves between rows and columns', () => {
+    const before = selectCrossTabVariableIDs.projector([
+      { variableID: 'v1', orientation: 'rows' },
+    ]);
+    const after = selectCrossTabVariableIDs.projector([
+      { variableID: 'v1', orientation: 'cols' },
+    ]);
+    expect(after).toBe(before);
+  });
+});
+
+describe('selectMatchCategories', () => {
+  const categories = { v1: { '1': 'Yes' }, v2: { '1': 'Male' } };
+  const values = { v1: ['1'], v2: ['1'] };
+
+  it('labels only the selected variables', () => {
+    expect(
+      selectMatchCategories.projector(categories, values, {}, 'v2'),
+    ).toEqual({ v2: ['Male'] });
+  });
+
+  it('labels nothing when the selection is empty', () => {
+    expect(selectMatchCategories.projector(categories, values, {}, '')).toEqual(
+      {},
+    );
   });
 });

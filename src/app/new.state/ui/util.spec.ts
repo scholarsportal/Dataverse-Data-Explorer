@@ -1,4 +1,8 @@
-import { buildTable, generateCrossTabCSV } from './util';
+import {
+  buildTable,
+  generateCrossTabCSV,
+  matchCategoriesWithLabels,
+} from './util';
 
 type Observation = { [label: string]: string | number };
 
@@ -271,5 +275,69 @@ describe('buildTable (cross-tab chart data)', () => {
       ],
     });
     expect(result.table['1 person']['Male']).toBe(2);
+  });
+});
+
+describe('matchCategoriesWithLabels', () => {
+  const categories = {
+    v1: { '01': 'Yes', '02': 'No', '99': 'Not stated' },
+    v2: { '1': 'Male', '2': 'Female' },
+    v3: { A: 'Ontario' },
+  };
+  const values = {
+    v1: ['01', '02', '99', '03'],
+    v2: ['1', '2', '2', '1'],
+    v3: ['A', 'A', 'A', 'A'],
+  };
+
+  it('labels only the requested variables', () => {
+    const matched = matchCategoriesWithLabels(categories, values, {}, [
+      'v1',
+      'v2',
+    ]);
+    expect(Object.keys(matched)).toEqual(['v1', 'v2']);
+    expect(matched['v2']).toEqual(['Male', 'Female', 'Female', 'Male']);
+  });
+
+  it('returns nothing when no variable is requested', () => {
+    expect(matchCategoriesWithLabels(categories, values, {}, [])).toEqual({});
+  });
+
+  it('blanks codes that are missing or have no label', () => {
+    const matched = matchCategoriesWithLabels(
+      categories,
+      values,
+      { v1: ['99'] },
+      ['v1'],
+    );
+    expect(matched['v1']).toEqual(['Yes', 'No', '', '']);
+  });
+
+  it('applies missing categories only to their own variable', () => {
+    const matched = matchCategoriesWithLabels(
+      categories,
+      values,
+      { v1: ['1'] },
+      ['v2'],
+    );
+    expect(matched['v2']).toEqual(['Male', 'Female', 'Female', 'Male']);
+  });
+
+  it('skips variables without categories or without data', () => {
+    const matched = matchCategoriesWithLabels(
+      { ...categories, v4: {} },
+      values,
+      {},
+      ['v4', 'v5', 'v3'],
+    );
+    expect(Object.keys(matched)).toEqual(['v3']);
+  });
+
+  it('matches a variable listed twice once', () => {
+    const matched = matchCategoriesWithLabels(categories, values, {}, [
+      'v3',
+      'v3',
+    ]);
+    expect(Object.keys(matched)).toEqual(['v3']);
   });
 });

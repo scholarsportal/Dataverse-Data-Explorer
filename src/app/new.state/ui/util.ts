@@ -7,29 +7,29 @@ export const truncatedText = (text: string) => {
   return text;
 };
 
+// Replaces each observation's category code with its label, or '' when the
+// code has no label or is marked missing. Only `variableIDs` are labelled:
+// the cross-tab reads nothing else, and labelling every column of a large
+// file costs seconds and a copy of the whole dataset.
 export function matchCategoriesWithLabels(
   processedCategories: {
     [variableID: string]: { [categoryID: string]: string };
   },
   crossTabValues: { [variableID: string]: string[] },
   missingCategories: { [variableID: string]: string[] },
-) {
+  variableIDs: readonly string[],
+): { [variableID: string]: string[] } {
   const matched: { [variableID: string]: string[] } = {};
-  for (const key in crossTabValues) {
-    if (!Object.keys(processedCategories[key]).length) {
+  for (const key of new Set(variableIDs)) {
+    const labels = processedCategories[key];
+    const values = crossTabValues[key];
+    if (!labels || !values || !Object.keys(labels).length) {
       continue;
     }
-    const values: string[] = [];
-    if (processedCategories[key] && crossTabValues[key]) {
-      crossTabValues[key].map((value) => {
-        let toPush = processedCategories[key][value] || '';
-        if (missingCategories[key]?.includes(value)) {
-          toPush = '';
-        }
-        values.push(toPush);
-      });
-    }
-    matched[key] = values;
+    const missing = new Set(missingCategories[key] ?? []);
+    matched[key] = values.map((value) =>
+      missing.has(value) ? '' : labels[value] || '',
+    );
   }
   return matched;
 }
