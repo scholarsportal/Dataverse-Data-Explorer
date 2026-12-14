@@ -92,13 +92,30 @@ describe('DataFileService', () => {
       expect((error as DataFileError).status).toBe(500);
     });
 
-    it('fails safely when the worker itself crashes', async () => {
-      const loading = firstValueFrom(service.load('u', ['v1']));
+    it('fails safely when the worker crashes part way through', async () => {
+      const loading = lastValueFrom(service.load('u', ['v1']));
+      worker.send({ type: 'progress', loaded: 5, total: 10 });
       worker.onerror?.(new ErrorEvent('error'));
       await expectAsync(loading).toBeRejectedWithError(
         DataFileError,
         'The data file could not be read.',
       );
+      expect(worker.terminated).toBe(true);
+    });
+
+    it('parses on the main thread when the worker never starts', async () => {
+      const fetchSpy = spyOn(window, 'fetch').and.resolveTo(
+        new Response('A\n1\n2\n'),
+      );
+      const loading = lastValueFrom(service.load('https://dv.test/f', ['v1']));
+      worker.onerror?.(new ErrorEvent('error'));
+      const last = await loading;
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(worker.terminated).toBe(true);
+      expect(last.type).toBe('complete');
+      if (last.type === 'complete') {
+        expect(last.table.column('v1')).toEqual(['1', '2']);
+      }
     });
 
     it('stops the worker when the caller unsubscribes', () => {

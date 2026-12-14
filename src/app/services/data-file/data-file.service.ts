@@ -51,7 +51,10 @@ export class DataFileService {
     request: DataFileRequest,
     subscriber: Subscriber<DataFileEvent>,
   ): () => void {
+    let heardFromWorker = false;
+    let teardown = (): void => worker.terminate();
     worker.onmessage = ({ data }: MessageEvent<DataFileWorkerMessage>) => {
+      heardFromWorker = true;
       if (data.type === 'progress') {
         subscriber.next(data);
       } else if (data.type === 'complete') {
@@ -63,10 +66,17 @@ export class DataFileService {
     };
     worker.onerror = (event) => {
       event.preventDefault();
-      subscriber.error(new DataFileError('The data file could not be read.'));
+      worker.terminate();
+      if (heardFromWorker) {
+        subscriber.error(new DataFileError('The data file could not be read.'));
+        return;
+      }
+      // The worker never started, for example because its script was
+      // blocked. Parse on the main thread instead.
+      teardown = this.loadOnMainThread(request, subscriber);
     };
     worker.postMessage(request);
-    return () => worker.terminate();
+    return () => teardown();
   }
 
   private loadOnMainThread(
