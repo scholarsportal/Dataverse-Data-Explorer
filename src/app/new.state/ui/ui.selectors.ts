@@ -30,6 +30,11 @@ export const selectDatasetProgress = createSelector(
   (state) => state.progress,
 );
 
+export const selectDataFileProgress = createSelector(
+  selectUIFeature,
+  (state) => state.dataFileProgress,
+);
+
 export const selectBodyToggleState = createSelector(
   selectUIFeature,
   (state) => state.bodyToggle,
@@ -175,10 +180,10 @@ export const selectWeightVariableData = createSelector(
   selectSelectedWeightVariable,
   selectDatasetVariableCrossTabValues,
   (weightVariableID, crossTabValues) => {
-    if (weightVariableID && crossTabValues[weightVariableID]) {
-      return crossTabValues[weightVariableID].map(Number);
-    }
-    return [];
+    const weights = weightVariableID
+      ? crossTabValues.column(weightVariableID)
+      : undefined;
+    return weights ? weights.map(Number) : [];
   },
 );
 
@@ -295,7 +300,7 @@ export const selectOpenVariableChartTable = createSelector(
       variables[variableID]?.['@_name'] !== 'REC_NUM'
     ) {
       let highestCount = 0;
-      const openVariableCrossTabValues = crossTabValues[variableID];
+      const openVariableCrossTabValues = crossTabValues.column(variableID);
       if (openVariableCrossTabValues) {
         openVariableCrossTabValues.map((value) => {
           chart[value]

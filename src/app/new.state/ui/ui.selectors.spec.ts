@@ -1,3 +1,4 @@
+import { columnTableFromRecord } from '../../services/data-file/column-table';
 import {
   selectCrossTabVariableIDs,
   selectMatchCategories,
@@ -45,7 +46,12 @@ describe('selectOpenVariableChartTable (issue #208)', () => {
     variables: { [id: string]: Variable },
     crossTab: { [id: string]: string[] } = {},
   ) {
-    return selectOpenVariableChartTable.projector('v1', variables, [], crossTab);
+    return selectOpenVariableChartTable.projector(
+      'v1',
+      variables,
+      [],
+      columnTableFromRecord(crossTab),
+    );
   }
 
   it('builds a row from a single <catgry> parsed as a bare object', () => {
@@ -203,7 +209,7 @@ describe('selectCrossTabVariableIDs', () => {
 
 describe('selectMatchCategories', () => {
   const categories = { v1: { '1': 'Yes' }, v2: { '1': 'Male' } };
-  const values = { v1: ['1'], v2: ['1'] };
+  const values = columnTableFromRecord({ v1: ['1'], v2: ['1'] });
 
   it('labels only the selected variables', () => {
     expect(

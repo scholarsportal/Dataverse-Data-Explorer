@@ -24,7 +24,6 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 
 import 'node_modules/primeng/';
 import {
-  selectDatasetVariableCrossTabValues,
   selectVariableCrossTabIsFetching,
 } from '../../../new.state/dataset/dataset.selectors';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
@@ -66,9 +65,6 @@ export class CrossTabulationComponent implements OnInit {
   liveAnnouncer = inject(LiveAnnouncer);
   translate = inject(TranslateService);
   variables = this.store.selectSignal(selectDatasetProcessedVariables);
-  crossTabVariables = this.store.selectSignal(
-    selectDatasetVariableCrossTabValues,
-  );
   selectedWeightVariable = this.store.selectSignal(
     selectSelectedWeightVariable,
   );
@@ -141,12 +137,9 @@ export class CrossTabulationComponent implements OnInit {
   onWeightChange(event: { value: Variable | null }) {
     const variable: Variable | null = event?.value;
     const variableID = variable?.['@_ID'];
-    const crossTabValues = this.crossTabVariables();
-    console.log(event, 'variableID');
     this.store.dispatch(
       CrossTabulationUIActions.addWeightVariableToSelection({
         variableID: variableID ?? null,
-        crossTabValues,
       }),
     );
   }

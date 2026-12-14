@@ -63,8 +63,9 @@
   "APP": {
     "LOADING": "Loading dataset ...",
     "LOADING_WARNING": "Looks like you're loading a large dataset. This may take a few minutes. Please wait.",
-    "LOADING_WARNING_2": "Google Chrome or Microsoft Edge browser users may experience an error with datasets larger than 500MB. Please use Firefox to view this dataset.",
     "LOADING_WARNING_3": "Click here for more information",
+    "LOADING_DATA_FILE": "{{loaded}} MB of {{total}} MB downloaded",
+    "LOADING_DATA_FILE_UNKNOWN_SIZE": "{{loaded}} MB downloaded",
     "ERROR": "An Error Occurred",
     "ERROR_FETCH": "Error fetching dataset: ",
     "ERROR_UNEXPECTED": "An unexpected error occurred. Please try again later.",

@@ -63,8 +63,9 @@
   "APP": {
     "LOADING": "Chargement d'ensemble de données",
     "LOADING_WARNING": "Il semble que vous chargiez un grand ensemble de données. Cela peut prendre quelques minutes. Veuillez patienter.",
-    "LOADING_WARNING_2": "Les utilisateurs des navigateurs Google Chrome et Microsoft Edge peuvent rencontrer une erreur avec les ensembles de données plus de 500 Mo. Veuillez utiliser Firefox pour afficher cet ensemble de données.",
     "LOADING_WARNING_3": "Cliquez içi pour plus d'information",
+    "LOADING_DATA_FILE": "#{{loaded}} MB of {{total}} MB downloaded",
+    "LOADING_DATA_FILE_UNKNOWN_SIZE": "#{{loaded}} MB downloaded",
     "ERROR": "Une erreur s'est produite",
     "ERROR_FETCH": "Erreur lors de la récupération du jeu de données : ",
     "ERROR_UNEXPECTED": "Une erreur inattendue s'est produite. Veuillez réessayer plus tard.",

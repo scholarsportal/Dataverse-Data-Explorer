@@ -21,7 +21,10 @@ import {
   selectDatasetChromeError,
   selectDatasetError,
 } from './new.state/xml/xml.selectors';
-import { selectDatasetProgress } from './new.state/ui/ui.selectors';
+import {
+  selectDataFileProgress,
+  selectDatasetProgress,
+} from './new.state/ui/ui.selectors';
 import { TranslateService, TranslateModule } from '@ngx-translate/core';
 import { Languages } from './../assets/i18n/localizations';
 import { Subject, takeUntil } from 'rxjs';
@@ -49,12 +52,18 @@ import { Subject, takeUntil } from 'rxjs';
                 id="dataset-progress"
                 aria-label="Loading dataset..."
               ></progress>
+              @if (dataFileMegabytes(); as megabytes) {
+                <span class="text-lg font-thin">
+                  @if (megabytes.total !== null) {
+                    {{ 'APP.LOADING_DATA_FILE' | translate: megabytes }}
+                  } @else {
+                    {{ 'APP.LOADING_DATA_FILE_UNKNOWN_SIZE' | translate: megabytes }}
+                  }
+                </span>
+              }
               @if (chromeError()) {
                 <span class="text-2xl">
                   {{ 'APP.LOADING_WARNING' | translate }}
-                </span>
-                <span class="text-lg font-thin max-w-1/3">
-                  {{ 'APP.LOADING_WARNING_2' | translate }}
                 </span>
                 <a
                   href="{{ guideLink() }}"
@@ -116,6 +125,17 @@ export class AppComponent implements OnInit, OnDestroy {
   loaded = this.store.selectSignal(selectDatasetDownloadedSuccessfully);
   error = this.store.selectSignal(selectDatasetError);
   progress = this.store.selectSignal(selectDatasetProgress);
+  private dataFileProgress = this.store.selectSignal(selectDataFileProgress);
+  dataFileMegabytes = computed(() => {
+    const progress = this.dataFileProgress();
+    if (!progress) {
+      return null;
+    }
+    return {
+      loaded: toMegabytes(progress.loaded),
+      total: progress.total === null ? null : toMegabytes(progress.total),
+    };
+  });
   chromeError = this.store.selectSignal(selectDatasetChromeError);
   guideLink = signal<string | null>(null);
   private route = inject(ActivatedRoute);
@@ -218,4 +238,8 @@ export class AppComponent implements OnInit, OnDestroy {
       this.translate.use(lang);
     }
   }
+}
+
+function toMegabytes(bytes: number): string {
+  return (bytes / 1_000_000).toFixed(0);
 }

@@ -1,4 +1,5 @@
 import { Variable } from '../xml/xml.interface';
+import { ColumnTable } from '../../services/data-file/column-table';
 
 export const truncatedText = (text: string) => {
   if (text.length > 15) {
@@ -15,14 +16,14 @@ export function matchCategoriesWithLabels(
   processedCategories: {
     [variableID: string]: { [categoryID: string]: string };
   },
-  crossTabValues: { [variableID: string]: string[] },
+  crossTabValues: ColumnTable,
   missingCategories: { [variableID: string]: string[] },
   variableIDs: readonly string[],
 ): { [variableID: string]: string[] } {
   const matched: { [variableID: string]: string[] } = {};
   for (const key of new Set(variableIDs)) {
     const labels = processedCategories[key];
-    const values = crossTabValues[key];
+    const values = crossTabValues.column(key);
     if (!labels || !values || !Object.keys(labels).length) {
       continue;
     }

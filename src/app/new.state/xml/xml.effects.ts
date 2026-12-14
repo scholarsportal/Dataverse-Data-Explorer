@@ -14,12 +14,17 @@ import {
   withLatestFrom,
 } from 'rxjs';
 import { DdiService } from '../../services/ddi.service';
+import {
+  DataFileEvent,
+  DataFileService,
+} from '../../services/data-file/data-file.service';
 import { DatasetActions } from '../dataset/dataset.actions';
 import {
   changeAssignedWeightForMultipleVariables,
   changeGroupsForMultipleVariables,
   changeWeightForSelectedVariables,
   datasetVariableIDs,
+  declaredCaseCount,
   findImportGroupClashes,
   fullyChangeMultipleVariables,
   hasImportableVariables,
@@ -90,30 +95,34 @@ export class XmlEffects {
   );
 
   fetchCrosstab$ = createEffect(
-    (ddiService: DdiService = inject(DdiService)) => {
+    (dataFileService: DataFileService = inject(DataFileService)) => {
       return this.actions$.pipe(
         ofType(DataverseFetchActions.fetchCrosstabStart),
-        switchMap(({ data, fileID, siteURL, metadataID, language }) => {
-          const variables = datasetVariableIDs(data);
-          const crossTabUrl = `${siteURL}/api/access/datafile/${fileID}`;
-          return ddiService
-            .fetchCrossTabulationFromVariables(variables, crossTabUrl)
+        switchMap(({ data, fileID, siteURL, metadataID, language }) =>
+          dataFileService
+            .load(
+              `${siteURL}/api/access/datafile/${fileID}`,
+              datasetVariableIDs(data),
+              declaredCaseCount(data),
+            )
             .pipe(
-              map((crossTabData) =>
-                DataverseFetchActions.fetchDDISuccess({
-                  data,
-                  crossTabData,
-                  fileID,
-                  siteURL,
-                  metadataID,
-                  language,
-                }),
+              map((event) =>
+                event.type === 'progress'
+                  ? progressAction(event)
+                  : DataverseFetchActions.fetchDDISuccess({
+                      data,
+                      crossTabData: event.table,
+                      fileID,
+                      siteURL,
+                      metadataID,
+                      language,
+                    }),
               ),
-              catchError((error) => {
-                return of(DataverseFetchActions.fetchDDIError(error));
-              }),
-            );
-        }),
+              catchError((error) =>
+                of(DataverseFetchActions.fetchDDIError({ error })),
+              ),
+            ),
+        ),
       );
     },
   );
@@ -162,7 +171,7 @@ export class XmlEffects {
   );
 
   fetchCrossTabValues$ = createEffect(
-    (ddiService: DdiService = inject(DdiService)) => {
+    (dataFileService: DataFileService = inject(DataFileService)) => {
       return this.actions$.pipe(
         ofType(DataverseFetchActions.decodeAndFetchDDISuccess),
         switchMap(({ apiResponse, data, language }) => {
@@ -170,24 +179,30 @@ export class XmlEffects {
             (url) => url.name === 'retrieveDataFile',
           )?.signedUrl;
           if (!urlForCrossTab) {
-            throw new Error('No URL found for cross tabulation');
+            return of(
+              DataverseFetchActions.fetchDDIError({
+                error: new Error('No URL found for the data file'),
+              }),
+            );
           }
-          const variables = datasetVariableIDs(data);
-          return ddiService
-            .fetchCrossTabulationFromVariables(variables, urlForCrossTab)
+          return dataFileService
+            .load(urlForCrossTab, datasetVariableIDs(data), declaredCaseCount(data))
             .pipe(
-              map((crossTabData) => {
-                return DataverseFetchActions.completeCrossTabFetch({
-                  crossTabData,
-                  ddiData: data,
-                  apiResponse: apiResponse,
-                  language,
-                });
-              }),
-              catchError((error) => {
-                console.log(error);
-                return of(DataverseFetchActions.weightsFetchError({ error }));
-              }),
+              map((event) =>
+                event.type === 'progress'
+                  ? progressAction(event)
+                  : DataverseFetchActions.completeCrossTabFetch({
+                      crossTabData: event.table,
+                      ddiData: data,
+                      apiResponse: apiResponse,
+                      language,
+                    }),
+              ),
+              // Without the data file the explorer cannot work, so this
+              // ends loading with an error rather than leaving it pending.
+              catchError((error) =>
+                of(DataverseFetchActions.fetchDDIError({ error })),
+              ),
             );
         }),
       );
@@ -237,7 +252,7 @@ export class XmlEffects {
           // silently writing zero frequencies for every category.
           const isApplyingWeight =
             !!weightToUpdate && weightToUpdate !== 'remove';
-          const weightData = crossTabMetadata[weightToUpdate];
+          const weightData = crossTabMetadata.column(weightToUpdate);
           if (
             isApplyingWeight &&
             (!Array.isArray(weightData) || weightData.length === 0)
@@ -429,5 +444,14 @@ export class XmlEffects {
         });
       }),
     );
+  });
+}
+
+function progressAction(
+  event: Extract<DataFileEvent, { type: 'progress' }>,
+): ReturnType<typeof DataverseFetchActions.dataFileProgress> {
+  return DataverseFetchActions.dataFileProgress({
+    loaded: event.loaded,
+    total: event.total,
   });
 }

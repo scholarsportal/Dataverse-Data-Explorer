@@ -22,6 +22,7 @@ import { MultiSelectChangeEvent, MultiSelectModule } from 'primeng/multiselect';
 import { ChipModule } from 'primeng/chip';
 import { XmlManipulationActions } from '../../../../../../../new.state/xml/xml.actions';
 import { TranslateModule } from '@ngx-translate/core';
+import { ColumnTable } from 'src/app/services/data-file/column-table';
 
 @Component({
   selector: 'dct-edit',
@@ -46,9 +47,7 @@ export class EditComponent {
   variableGroups = input.required<string[]>();
   variableGroupsPlaceholder: string[] = [];
   variableID = input.required<string>();
-  variablesWithCrossTabMetadata = input.required<{
-    [variableID: string]: string[];
-  }>();
+  variablesWithCrossTabMetadata = input.required<ColumnTable>();
   allGroups = input.required<{ [groupID: string]: VariableGroup }>();
   allGroupsArray = computed(() => {
     const groups = Object.keys(this.allGroups());
