@@ -35,7 +35,6 @@ export const CrossTabulationUIActions = createActionGroup({
     }>(),
     'Add Weight Variable To Selection': props<{
       variableID: string | null;
-      crossTabValues: { [variableID: string]: string[] };
     }>(),
   },
 });

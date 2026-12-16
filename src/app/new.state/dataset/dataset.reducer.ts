@@ -4,15 +4,16 @@ import {
   XmlManipulationActions,
 } from '../xml/xml.actions';
 import { DatasetActions } from './dataset.actions';
-import {
-  CrossTabulationUIActions,
-  VariableTabUIAction,
-} from '../ui/ui.actions';
+import { VariableTabUIAction } from '../ui/ui.actions';
 import {
   ddiJSONStructure,
   ImportGroupClash,
   ImportVariableFormTemplate,
 } from '../xml/xml.interface';
+import {
+  ColumnTable,
+  EMPTY_COLUMN_TABLE,
+} from '../../services/data-file/column-table';
 
 /** An import that has been parsed but not applied, because the user still
  * has to decide what happens to clashing group names. */
@@ -40,9 +41,8 @@ export interface DatasetState {
     importedResult: string | null;
   };
   pendingImport: PendingImport | null;
-  crossTabulation: {
-    [variableID: string]: string[];
-  };
+  // The data file's observations. Not plain data: see ColumnTable.
+  crossTabulation: ColumnTable;
   weightedFrequencies: {
     [variableID: string]: {
       [weightVariableID: string]: { [categoryID: string]: string };
@@ -50,7 +50,7 @@ export interface DatasetState {
   };
 }
 
-const initialState: DatasetState = {
+export const initialState: DatasetState = {
   operationStatus: {
     save: 'idle',
     download: 'idle',
@@ -64,7 +64,7 @@ const initialState: DatasetState = {
     importedResult: null,
   },
   pendingImport: null,
-  crossTabulation: {},
+  crossTabulation: EMPTY_COLUMN_TABLE,
   weightedFrequencies: {},
 };
 
@@ -99,10 +99,7 @@ export const datasetReducer = createReducer(
   }),
   on(DataverseFetchActions.fetchDDISuccess, (state, { crossTabData }) => ({
     ...state,
-    crossTabulation: {
-      ...state.crossTabulation,
-      ...crossTabData,
-    },
+    crossTabulation: crossTabData,
     operationStatus: {
       ...state.operationStatus,
       download: 'success' as const,
@@ -115,10 +112,7 @@ export const datasetReducer = createReducer(
         ...state.operationStatus,
         download: 'success' as const,
       },
-      crossTabulation: {
-        ...state.crossTabulation,
-        ...crossTabData,
-      },
+      crossTabulation: crossTabData,
     };
   }),
   on(DataverseFetchActions.startSecureDatasetUpload, (state) => ({
@@ -263,28 +257,12 @@ export const datasetReducer = createReducer(
   }),
   on(
     XmlManipulationActions.weightProcessSuccess,
-    (state, { variablesWithCrossTabMetadata }) => {
+    (state) => {
       return {
         ...state,
         operationStatus: {
           ...state.operationStatus,
           weightProcess: 'success' as const,
-        },
-        crossTabulation: {
-          ...state.crossTabulation,
-          ...variablesWithCrossTabMetadata,
-        },
-      };
-    },
-  ),
-  on(
-    CrossTabulationUIActions.addWeightVariableToSelection,
-    (state, { variableID, crossTabValues }) => {
-      return {
-        ...state,
-        crossTabulation: {
-          ...state.crossTabulation,
-          ...crossTabValues,
         },
       };
     },

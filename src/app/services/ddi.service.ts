@@ -3,11 +3,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { XMLBuilder, XMLParser } from 'fast-xml-parser';
 import { map, Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
-import {
-  ApiResponse,
-  ddiJSONStructure,
-  ParsedCrossTabData,
-} from '../new.state/xml/xml.interface';
+import { ApiResponse, ddiJSONStructure } from '../new.state/xml/xml.interface';
 import { selectDatasetInfo } from '../new.state/xml/xml.selectors';
 import {
   buildDataFileDDIUrl,
@@ -125,12 +121,6 @@ export class DdiService {
     return this.http.put(secureUploadURL, xml, httpOptions);
   }
 
-  fetchCrossTabulationFromVariables(variables: string[], url: string) {
-    return this.http
-      .get(url, { responseType: 'text' })
-      .pipe(map((data) => this.splitLines(variables, data)));
-  }
-
   XMLtoJSON(xml: string): ddiJSONStructure {
     const parser = new XMLParser(this.parseOptions);
     return parser.parse(xml);
@@ -141,47 +131,5 @@ export class DdiService {
   JSONtoXML(json: ddiJSONStructure): string {
     const parser = new XMLBuilder(this.parseOptions);
     return parser.build(withNormalizedGroups(json));
-  }
-
-  // Dataverse tab subsets quote character values ("01") and may use CRLF
-  // line endings. Strip both so values match DDI catValu codes exactly.
-  private cleanTabField(raw: string): string {
-    let value = raw.trim();
-    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
-      value = value.slice(1, -1).replace(/\\"/g, '"');
-    }
-    return value;
-  }
-
-  // From: https://stackoverflow.com/a/52947649
-  splitLines(variable: string[], input: string): ParsedCrossTabData {
-    // Split the input into lines
-    const lines = input.trim().split(/\r?\n/);
-
-    // Extract headers from the first line (not used, but useful for clarity)
-    const headers = lines[0].split('\t').map((header) => this.cleanTabField(header));
-
-    // Ensure the number of keys matches the number of columns
-    if (variable.length !== headers.length) {
-      throw new Error(
-        'The number of keys does not match the number of columns.',
-      );
-    }
-
-    // Initialize the result object with empty arrays for each key
-    const parsedData: ParsedCrossTabData = variable.reduce((acc, key) => {
-      acc[key] = [];
-      return acc;
-    }, {} as ParsedCrossTabData);
-
-    // Process each subsequent line
-    lines.slice(1).forEach((line) => {
-      const values = line.split('\t');
-      values.forEach((value, index) => {
-        parsedData[variable[index]].push(this.cleanTabField(value));
-      });
-    });
-
-    return parsedData;
   }
 }

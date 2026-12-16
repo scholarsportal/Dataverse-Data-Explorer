@@ -5,10 +5,10 @@ import {
   ImportGroupClash,
   ImportGroupResolutions,
   ImportVariableFormTemplate,
-  ParsedCrossTabData,
   Variable,
   VariableGroup,
 } from './xml.interface';
+import { ColumnTable } from '../../services/data-file/column-table';
 
 export const DataverseFetchActions = createActionGroup({
   source: 'Dataverse API Action',
@@ -24,7 +24,7 @@ export const DataverseFetchActions = createActionGroup({
       language?: string;
     }>(),
     'Complete Cross Tab Fetch': props<{
-      crossTabData: ParsedCrossTabData;
+      crossTabData: ColumnTable;
       ddiData: ddiJSONStructure;
       apiResponse: ApiResponse;
       language?: string;
@@ -38,6 +38,8 @@ export const DataverseFetchActions = createActionGroup({
     }>(),
     // API call failed for a variety of reasons
     'Fetch DDI Error': props<{ error: Error }>(),
+    // Bytes of the data file received so far; total is null when unknown
+    'Data File Progress': props<{ loaded: number; total: number | null }>(),
     'Fetch DDI Error After 15 Seconds': emptyProps,
     // DDI file found
     'Fetch Crosstab Start': props<{
@@ -48,7 +50,7 @@ export const DataverseFetchActions = createActionGroup({
       language?: string;
     }>(),
     'Fetch DDI Success': props<{
-      crossTabData: ParsedCrossTabData;
+      crossTabData: ColumnTable;
       data: ddiJSONStructure;
       siteURL: string;
       fileID: number;
@@ -56,7 +58,7 @@ export const DataverseFetchActions = createActionGroup({
       language?: string;
     }>(),
     'Weight Search Start': props<{ variableIDs: string[] }>(),
-    'Weights Fetch Success': props<{ data: ParsedCrossTabData }>(),
+    'Weights Fetch Success': props<{ data: ColumnTable }>(),
     'Weights Fetch Error': props<{ error: Error }>(),
     // User starts upload
     'Dataset Upload Start': props<{
@@ -103,7 +105,7 @@ export const XmlManipulationActions = createActionGroup({
       variableTemplate: ImportVariableFormTemplate;
       groupResolutions?: ImportGroupResolutions;
       // Raw data per variable, used to compute weighted frequencies
-      crossTabValues?: { [variableID: string]: string[] };
+      crossTabValues?: ColumnTable;
     }>(),
     'Reset Import': emptyProps,
     'Rename Group': props<{ groupID: string; newLabel: string }>(),
@@ -141,7 +143,7 @@ export const XmlManipulationActions = createActionGroup({
       };
       groups: string[];
       allVariables: { [variableID: string]: Variable };
-      variablesWithCrossTabMetadata: { [variableID: string]: string[] };
+      variablesWithCrossTabMetadata: ColumnTable;
     }>(),
     'Save Variable Info Success': emptyProps,
     'Save Variable Info Fail': props<{
@@ -167,7 +169,7 @@ export const XmlManipulationActions = createActionGroup({
         universe: string;
         notes: string;
       };
-      variablesWithCrossTabMetadata: { [variableID: string]: string[] };
+      variablesWithCrossTabMetadata: ColumnTable;
       allVariables: { [variableID: string]: Variable };
     }>(),
     bulkSaveVariableModalSuccess: props<{
@@ -180,7 +182,7 @@ export const XmlManipulationActions = createActionGroup({
       groupsToUpdate: string[];
       allGroups: { [groupID: string]: VariableGroup };
       weightToUpdate: string;
-      crossTabMetadata: { [variableID: string]: string[] };
+      crossTabMetadata: ColumnTable;
     }>(),
     bulkSaveWeightAndGroupChangeSuccess: props<{
       updatedGroups: VariableGroup[];
@@ -202,25 +204,25 @@ export const XmlManipulationActions = createActionGroup({
     //     universe: string;
     //     notes: string;
     //   };
-    //   variablesWithCrossTabMetadata: { [variableID: string]: string[] };
+    //   variablesWithCrossTabMetadata: ColumnTable;
     //   allVariables: { [variableID: string]: Variable };
     // }>(),
     'Weight Process Start': props<{
       allVariables: { [variableID: string]: Variable };
       selectedVariables: string[];
       weightID: string;
-      variablesWithCrossTabMetadata: { [variableID: string]: string[] };
+      variablesWithCrossTabMetadata: ColumnTable;
     }>(),
     'Weight Process Fetch Missing Values and Start': props<{
       allVariables: { [variableID: string]: Variable };
       selectedVariables: string[];
       weightID: string;
-      variablesWithCrossTabMetadata: { [variableID: string]: string[] };
+      variablesWithCrossTabMetadata: ColumnTable;
     }>(),
     'Weight Process Success': props<{
       allVariables: { [variableID: string]: Variable };
       selectedVariables: string[];
-      variablesWithCrossTabMetadata: { [variableID: string]: string[] };
+      variablesWithCrossTabMetadata: ColumnTable;
     }>(),
     'Weight Process Error': props<{ error: Error }>(),
   },

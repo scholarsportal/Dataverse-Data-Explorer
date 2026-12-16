@@ -1,16 +1,22 @@
+import { columnTableFromRecord } from '../../services/data-file/column-table';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Action } from '@ngrx/store';
 import { provideMockActions } from '@ngrx/effects/testing';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
-import { firstValueFrom, Observable, of } from 'rxjs';
+import { firstValueFrom, Observable, of, throwError, toArray } from 'rxjs';
 
 import { XmlEffects } from './xml.effects';
-import { XmlManipulationActions } from './xml.actions';
+import { DataverseFetchActions, XmlManipulationActions } from './xml.actions';
 import { initialState as xmlInitialState } from './xml.reducer';
 import { DdiService } from '../../services/ddi.service';
-import { ImportVariableFormTemplate } from './xml.interface';
+import { ApiResponse, ImportVariableFormTemplate } from './xml.interface';
+import {
+  DataFileEvent,
+  DataFileService,
+} from '../../services/data-file/data-file.service';
+import { DataFileError } from '../../services/data-file/tab-column-parser';
 
 describe('XmlEffects import (issue #197)', () => {
   let actions$: Observable<Action>;
@@ -49,7 +55,10 @@ describe('XmlEffects import (issue #197)', () => {
     '<var ID="i1" name="PROV"></var>' +
     '</dataDscr></codeBook>';
 
-  const crossTabulation = { v1: ['1', '2'], v2: ['30', '40'] };
+  const crossTabulation = columnTableFromRecord({
+    v1: ['1', '2'],
+    v2: ['30', '40'],
+  });
 
   function stateWith(pendingImport: unknown = null) {
     return {
@@ -162,5 +171,134 @@ describe('XmlEffects import (issue #197)', () => {
     );
     const action = await firstValueFrom(effects.applyReviewedImport$);
     expect(action.type).toBe(XmlManipulationActions.importConversionError.type);
+  });
+});
+
+describe('XmlEffects data file loading', () => {
+  let actions$: Observable<Action>;
+  let effects: XmlEffects;
+  let ddi: DdiService;
+  let load: jasmine.Spy;
+
+  const table = columnTableFromRecord({ v1: ['1', '2'], v2: ['3', '4'] });
+  const ddiXml =
+    '<codeBook><fileDscr><fileTxt><dimensns><caseQnty>2</caseQnty>' +
+    '</dimensns></fileTxt></fileDscr><dataDscr>' +
+    '<var ID="v1" name="A"></var><var ID="v2" name="B"></var>' +
+    '</dataDscr></codeBook>';
+  const signedDataUrl =
+    'https://dv.test/api/v1/access/datafile/42?until=x&user=u&method=GET&token=abc';
+
+  function apiResponse(
+    signedUrls: ApiResponse['data']['signedUrls'],
+  ): ApiResponse {
+    return {
+      status: 'OK',
+      data: {
+        queryParameters: { fileId: 42, fileMetadataId: 7, datasetPid: 'doi:x' },
+        signedUrls,
+      },
+    };
+  }
+
+  const dataFileUrl = {
+    name: 'retrieveDataFile',
+    httpMethod: 'GET',
+    signedUrl: signedDataUrl,
+    timeOut: 72000,
+  };
+
+  beforeEach(() => {
+    load = jasmine.createSpy('load');
+    TestBed.configureTestingModule({
+      providers: [
+        XmlEffects,
+        provideMockActions(() => actions$),
+        provideMockStore({ initialState: { xml: xmlInitialState, dataset: {} } }),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: DataFileService, useValue: { load } },
+      ],
+    });
+    ddi = TestBed.inject(DdiService);
+    effects = TestBed.inject(XmlEffects);
+  });
+
+  function decoded(signedUrls = [dataFileUrl]): Action {
+    return DataverseFetchActions.decodeAndFetchDDISuccess({
+      data: ddi.XMLtoJSON(ddiXml),
+      apiResponse: apiResponse(signedUrls),
+      language: 'en-CA',
+    });
+  }
+
+  it('streams the signed data file and reports progress', async () => {
+    load.and.returnValue(
+      of<DataFileEvent[]>(
+        { type: 'progress', loaded: 10, total: 20 },
+        { type: 'complete', table },
+      ),
+    );
+    actions$ = of(decoded());
+    const actions = await firstValueFrom(
+      effects.fetchCrossTabValues$.pipe(toArray()),
+    );
+    expect(load).toHaveBeenCalledWith(signedDataUrl, ['v1', 'v2'], 2);
+    expect(actions).toEqual([
+      DataverseFetchActions.dataFileProgress({ loaded: 10, total: 20 }),
+      DataverseFetchActions.completeCrossTabFetch({
+        crossTabData: table,
+        ddiData: ddi.XMLtoJSON(ddiXml),
+        apiResponse: apiResponse([dataFileUrl]),
+        language: 'en-CA',
+      }),
+    ]);
+  });
+
+  // Previously this dispatched an action no reducer handled, so the loading
+  // screen never ended.
+  it('ends loading with an error when the data file fails', async () => {
+    const error = new DataFileError(
+      'The data file could not be downloaded (HTTP 403).',
+      403,
+    );
+    load.and.returnValue(throwError(() => error));
+    actions$ = of(decoded());
+    const action = await firstValueFrom(effects.fetchCrossTabValues$);
+    expect(action).toEqual(DataverseFetchActions.fetchDDIError({ error }));
+  });
+
+  it('ends loading with an error when there is no data file URL', async () => {
+    actions$ = of(decoded([]));
+    const action = await firstValueFrom(effects.fetchCrossTabValues$);
+    expect(action.type).toBe(DataverseFetchActions.fetchDDIError.type);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('streams the data file of an unsigned launch', async () => {
+    load.and.returnValue(of<DataFileEvent[]>({ type: 'complete', table }));
+    actions$ = of(
+      DataverseFetchActions.fetchCrosstabStart({
+        data: ddi.XMLtoJSON(ddiXml),
+        siteURL: 'https://dv.test',
+        fileID: 42,
+      }),
+    );
+    const action = await firstValueFrom(effects.fetchCrosstab$);
+    expect(load).toHaveBeenCalledWith(
+      'https://dv.test/api/access/datafile/42',
+      ['v1', 'v2'],
+      2,
+    );
+    expect(action).toEqual(
+      DataverseFetchActions.fetchDDISuccess({
+        data: ddi.XMLtoJSON(ddiXml),
+        crossTabData: table,
+        siteURL: 'https://dv.test',
+        fileID: 42,
+        metadataID: undefined,
+        language: undefined,
+      }),
+    );
   });
 });

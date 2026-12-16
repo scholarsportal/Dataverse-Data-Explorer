@@ -1,5 +1,7 @@
 export interface UIState {
   progress: number;
+  // Bytes of the data file received so far; total is null when unknown
+  dataFileProgress: { loaded: number; total: number | null } | null;
   bodyToggle: 'cross-tab' | 'variables';
   bodyState: {
     variables: {

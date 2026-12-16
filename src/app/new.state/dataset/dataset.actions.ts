@@ -1,5 +1,4 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
-import { ParsedCrossTabData } from '../xml/xml.interface';
 
 export const DatasetActions = createActionGroup({
   source: 'Cross Tabulation Actions',

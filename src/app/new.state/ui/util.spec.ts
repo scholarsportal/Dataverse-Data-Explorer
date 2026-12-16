@@ -1,3 +1,4 @@
+import { columnTableFromRecord } from '../../services/data-file/column-table';
 import {
   buildTable,
   generateCrossTabCSV,
@@ -284,11 +285,11 @@ describe('matchCategoriesWithLabels', () => {
     v2: { '1': 'Male', '2': 'Female' },
     v3: { A: 'Ontario' },
   };
-  const values = {
+  const values = columnTableFromRecord({
     v1: ['01', '02', '99', '03'],
     v2: ['1', '2', '2', '1'],
     v3: ['A', 'A', 'A', 'A'],
-  };
+  });
 
   it('labels only the requested variables', () => {
     const matched = matchCategoriesWithLabels(categories, values, {}, [

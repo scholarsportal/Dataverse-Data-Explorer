@@ -7,8 +7,13 @@ import {
   XmlManipulationActions,
 } from '../xml/xml.actions';
 
+// The data file download fills the progress bar from here to 99%.
+const DATA_FILE_PROGRESS_START = 44;
+const DATA_FILE_PROGRESS_END = 99;
+
 export const initialState: UIState = {
   progress: 0,
+  dataFileProgress: null,
   bodyToggle: 'variables',
   bodyState: {
     variables: {
@@ -58,6 +63,18 @@ export const uiReducer = createReducer(
   on(DataverseFetchActions.fetchDDISuccess, (state) => ({
     ...state,
     progress: 77,
+  })),
+  on(DataverseFetchActions.dataFileProgress, (state, { loaded, total }) => ({
+    ...state,
+    progress:
+      total && total > 0
+        ? Math.round(
+            DATA_FILE_PROGRESS_START +
+              (DATA_FILE_PROGRESS_END - DATA_FILE_PROGRESS_START) *
+                Math.min(1, loaded / total),
+          )
+        : state.progress,
+    dataFileProgress: { loaded, total },
   })),
   on(VariableTabUIAction.navigateToVariableTab, (state) => ({
     ...state,
