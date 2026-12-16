@@ -10,6 +10,7 @@ import { Store } from '@ngrx/store';
 import { XmlManipulationActions } from '../../../../../../new.state/xml/xml.actions';
 import { Variable } from '../../../../../../new.state/xml/xml.interface';
 import { TranslateModule } from '@ngx-translate/core';
+import { ColumnTable } from '../../../../../../services/data-file/column-table';
 
 @Component({
   selector: 'dct-bulk-edit-modal',
@@ -22,9 +23,7 @@ export class BulkEditModalComponent {
   @ViewChild('bulkEdit') bulkEditModalElement?: ElementRef;
   allVariables = input.required<{ [variableID: string]: Variable }>();
   selectedVariables = input.required<string[]>();
-  variablesWithCrossTabMetadata = input.required<{
-    [variableID: string]: string[];
-  }>();
+  variablesWithCrossTabMetadata = input.required<ColumnTable>();
   saved: boolean = false;
   // @Input() selected!: Variable[];
   variableForm = new FormGroup({

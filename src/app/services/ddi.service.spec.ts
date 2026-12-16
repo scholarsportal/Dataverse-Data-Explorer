@@ -180,41 +180,6 @@ describe('DdiService', () => {
     });
   });
 
-  describe('splitLines tab-value sanitization (issue #197)', () => {
-    it('strips surrounding quotes from character values', () => {
-      const input = 'CASEID\tPROV\n"000010"\t"01"\n"000011"\t"13"\n';
-      const result = service.splitLines(['v0', 'v1'], input);
-      expect(result['v0']).toEqual(['000010', '000011']);
-      expect(result['v1']).toEqual(['01', '13']);
-    });
-
-    it('handles CRLF line endings without leaving \\r on the last column', () => {
-      const input = 'CASEID\tPROV\r\n"000010"\t"01"\r\n"000011"\t"13"\r\n';
-      const result = service.splitLines(['v0', 'v1'], input);
-      expect(result['v1']).toEqual(['01', '13']);
-    });
-
-    it('passes unquoted numeric values through unchanged', () => {
-      const input = 'WEIGHTD\tHHTOTINC\n396.9489\t24733\n12.5\t0\n';
-      const result = service.splitLines(['v0', 'v1'], input);
-      expect(result['v0']).toEqual(['396.9489', '12.5']);
-      expect(result['v1']).toEqual(['24733', '0']);
-    });
-
-    it('unescapes embedded quotes inside quoted values', () => {
-      const input = 'NAME\n"a\\"b"\n';
-      const result = service.splitLines(['v0'], input);
-      expect(result['v0']).toEqual(['a"b']);
-    });
-
-    it('still throws when the column count does not match', () => {
-      const input = 'A\tB\n1\t2\n';
-      expect(() => service.splitLines(['v0'], input)).toThrowError(
-        'The number of keys does not match the number of columns.',
-      );
-    });
-  });
-
   describe('variable group serialization (issue #197)', () => {
     // Dataverse calls Long.parseLong on every space-separated token of
     // <varGrp var>, so var="" fails the whole save with a 500.

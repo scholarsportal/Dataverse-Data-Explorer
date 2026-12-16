@@ -1,3 +1,4 @@
+import { columnTableFromRecord } from '../../services/data-file/column-table';
 import { initialState, xmlReducer } from './xml.reducer';
 import { DataverseFetchActions, XmlManipulationActions } from './xml.actions';
 import {
@@ -167,7 +168,7 @@ describe('xmlReducer DDI download URL', () => {
     const state = xmlReducer(
       initialState,
       DataverseFetchActions.completeCrossTabFetch({
-        crossTabData: {},
+        crossTabData: columnTableFromRecord({}),
         ddiData,
         apiResponse: apiResponse([
           {
@@ -187,7 +188,7 @@ describe('xmlReducer DDI download URL', () => {
     const state = xmlReducer(
       initialState,
       DataverseFetchActions.completeCrossTabFetch({
-        crossTabData: {},
+        crossTabData: columnTableFromRecord({}),
         ddiData,
         apiResponse: apiResponse([]),
       }),
@@ -199,7 +200,7 @@ describe('xmlReducer DDI download URL', () => {
     const state = xmlReducer(
       initialState,
       DataverseFetchActions.fetchDDISuccess({
-        crossTabData: {},
+        crossTabData: columnTableFromRecord({}),
         data: ddiData,
         siteURL: 'https://dv.test',
         fileID: 42,

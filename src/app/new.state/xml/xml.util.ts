@@ -14,6 +14,10 @@ import {
   VariableGroup,
 } from './xml.interface';
 import { toArray } from '../../shared/util/array';
+import {
+  ColumnTable,
+  EMPTY_COLUMN_TABLE,
+} from '../../services/data-file/column-table';
 
 interface VariableForm {
   label: string;
@@ -106,16 +110,17 @@ export function changeWeightForSelectedVariables(
   allVariables: { [variableID: string]: Variable },
   selectedVariables: string[],
   weightID: string,
-  variablesWithCrossTabMetadata: { [variableID: string]: string[] },
+  variablesWithCrossTabMetadata: ColumnTable,
 ): Variable[] {
   const frequencyTableForSelectedVariables: {
     [variableID: string]: { [categoryID: string]: number };
   } = {};
   const duplicateVariables = structuredClone(allVariables);
+  const weightVariableCrossTab = variablesWithCrossTabMetadata.column(weightID);
 
   selectedVariables.forEach((variableID) => {
-    const selectedVariableCrossTab = variablesWithCrossTabMetadata[variableID];
-    const weightVariableCrossTab = variablesWithCrossTabMetadata[weightID];
+    const selectedVariableCrossTab =
+      variablesWithCrossTabMetadata.column(variableID);
     const frequencyTable: { [categoryID: string]: number } = {};
     // Both columns are needed: without the variable's own values there is
     // nothing to weight, and the frequency table stays empty.
@@ -656,13 +661,22 @@ export function datasetVariableIDs(json: ddiJSONStructure): string[] {
   );
 }
 
-type CrossTabValues = { [variableID: string]: string[] };
+// The number of observations the DDI declares, used only to size buffers
+// before the data file arrives. The data file decides the real count.
+export function declaredCaseCount(json: ddiJSONStructure): number | undefined {
+  const fileDscr = json?.codeBook?.fileDscr as unknown;
+  const first = (Array.isArray(fileDscr) ? fileDscr[0] : fileDscr) as
+    | { fileTxt?: { dimensns?: { caseQnty?: unknown } } }
+    | undefined;
+  const count = Number(first?.fileTxt?.dimensns?.caseQnty);
+  return Number.isSafeInteger(count) && count > 0 ? count : undefined;
+}
 
 export function createNewVariables(
   variablesMatched: MatchVariables,
   variables: Variable[],
   variableTemplate: ImportVariableFormTemplate,
-  crossTabValues: CrossTabValues = {},
+  crossTabValues: ColumnTable = EMPTY_COLUMN_TABLE,
 ): {
   variables: Variable[];
   unmatchedWeights: UnmatchedWeightVariable[];
@@ -727,7 +741,7 @@ const hasWeightedStat = (category: Category): boolean =>
 function recomputeWeightedFrequencies(
   variables: Variable[],
   importedVariableIDs: Set<string>,
-  crossTabValues: CrossTabValues,
+  crossTabValues: ColumnTable,
 ): { variables: Variable[]; uncomputedWeights: UncomputedWeightVariable[] } {
   const variableIDsByWeight = new Map<string, string[]>();
   variables.forEach((variable) => {
@@ -937,7 +951,7 @@ export function applyImportedMetadata(
   variableTemplate: ImportVariableFormTemplate,
   options: {
     groupResolutions?: ImportGroupResolutions;
-    crossTabValues?: CrossTabValues;
+    crossTabValues?: ColumnTable;
   } = {},
 ): { dataset: ddiJSONStructure; summary: ImportSummary } | null {
   const variables = toArray(dataset.codeBook?.dataDscr?.var);

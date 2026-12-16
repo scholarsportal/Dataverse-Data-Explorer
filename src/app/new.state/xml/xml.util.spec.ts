@@ -1,3 +1,4 @@
+import { columnTableFromRecord } from '../../services/data-file/column-table';
 /// <reference types="jasmine" />
 
 import {
@@ -38,10 +39,10 @@ describe('changeWeightForSelectedVariables', () => {
       ]),
       vw: makeVariable('vw', 'WEIGHT', []),
     };
-    const crossTab = {
+    const crossTab = columnTableFromRecord({
       v1: ['01', '01', '02'],
       vw: ['2', '3', '4'],
-    };
+    });
     const result = changeWeightForSelectedVariables(
       allVariables,
       ['v1'],
@@ -71,10 +72,10 @@ describe('changeWeightForSelectedVariables', () => {
       ]),
       vw: makeVariable('vw', 'WEIGHT', []),
     };
-    const crossTab = {
+    const crossTab = columnTableFromRecord({
       v1: ['x', 'y', 'z'],
       vw: ['2', '3', '4'],
-    };
+    });
     const result = changeWeightForSelectedVariables(
       allVariables,
       ['v1'],
@@ -99,7 +100,7 @@ describe('changeWeightForSelectedVariables', () => {
       { v1: weighted },
       ['v1'],
       'remove',
-      {},
+      columnTableFromRecord({}),
     );
     const category = result[0].catgry[0];
     expect(Array.isArray(category.catStat)).toBe(false);
@@ -123,7 +124,7 @@ describe('changeWeightForSelectedVariables', () => {
       allVariables,
       ['v1'],
       '',
-      { v1: ['01', '01', '02'] },
+      columnTableFromRecord({ v1: ['01', '01', '02'] }),
     );
     result[0].catgry.forEach((category) => {
       expect(Array.isArray(category.catStat)).toBe(false);
@@ -136,10 +137,10 @@ describe('changeWeightForSelectedVariables', () => {
       v1: makeVariable('v1', 'VAR', [{ value: '01', freq: 3 }]),
       vw: makeVariable('vw', 'WEIGHT', []),
     };
-    const crossTab = {
+    const crossTab = columnTableFromRecord({
       v1: ['01', '01', '01'],
       vw: ['2', 'NA', '3'],
-    };
+    });
     const result = changeWeightForSelectedVariables(
       allVariables,
       ['v1'],
@@ -200,7 +201,7 @@ describe('createNewVariables (import)', () => {
   }
 
   // This dataset's data: '01' carries weights 2 + 3, '02' carries 4.
-  const data = { v1: ['01', '01', '02'], vNEW: ['2', '3', '4'] };
+  const data = columnTableFromRecord({ v1: ['01', '01', '02'], vNEW: ['2', '3', '4'] });
 
   function match(
     current: Variable,
@@ -475,7 +476,7 @@ describe('createNewVariables (import)', () => {
       match(v1, imported, weightMatch),
       [v1, vNEW],
       weightOnly,
-      { vNEW: ['2', '3', '4'] },
+      columnTableFromRecord({ vNEW: ['2', '3', '4'] }),
     );
     expect(weightedValues(variables[0])).toEqual([undefined, undefined]);
     expect(uncomputedWeights.map((entry) => entry.variableID)).toEqual(['v1']);
@@ -492,7 +493,7 @@ describe('createNewVariables (import)', () => {
       match(v1, imported, weightMatch),
       [v1, vNEW],
       weightOnly,
-      { v1: ['x', 'y', 'z'], vNEW: ['2', '3', '4'] },
+      columnTableFromRecord({ v1: ['x', 'y', 'z'], vNEW: ['2', '3', '4'] }),
     );
     expect(weightedValues(variables[0])).toEqual([undefined, undefined]);
     expect(uncomputedWeights).toEqual([
@@ -919,7 +920,7 @@ describe('applyImportedMetadata (issue #197)', () => {
     );
   }
 
-  const data = { v1: ['1', '1'], v3: ['1.5', '2'] };
+  const data = columnTableFromRecord({ v1: ['1', '1'], v3: ['1.5', '2'] });
 
   it('applies the import and summarises what happened', () => {
     const result = applyImportedMetadata(current(), file(), everything, {

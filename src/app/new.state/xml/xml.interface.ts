@@ -323,4 +323,3 @@ export interface ApiResponse {
   data: Data;
 }
 
-export type ParsedCrossTabData = { [variableName: string]: string[] };
